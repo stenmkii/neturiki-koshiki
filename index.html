@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>熱力学公式 マッチングクイズ</title>
+    <title>熱力学 解法ステップクイズ</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     
@@ -18,32 +18,104 @@
         
         body {
             font-family: 'Noto Sans JP', sans-serif;
-            background-color: #f0f4f8; /* 背景色を少しグレーに */
+            background-color: #f0f4f8; /* 背景色 */
         }
-        /* KaTeXのフォントサイズを調整 */
         .katex {
             font-size: 1.1em;
-            text-align: left; /* KaTeXの数式を左揃えに */
+            text-align: left;
         }
         .option-button .katex {
-            display: inline-block; /* ボタン内の数式が改行しないように */
+            display: inline-block;
+            margin-left: 8px;
+        }
+        /* モーダル用のスタイル */
+        #modal-overlay, #sidebar-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background-color: rgba(0, 0, 0, 0.6);
+            z-index: 40;
+            transition: opacity 0.3s ease-in-out;
+        }
+        #modal-content {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 50;
+        }
+        /* サイドバーのスタイル */
+        #sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: 300px;
+            background-color: white;
+            z-index: 50;
+            transform: translateX(-100%);
+            transition: transform 0.3s ease-in-out;
+            padding: 1.5rem;
+            overflow-y: auto;
         }
     </style>
 </head>
-<body class="flex items-center justify-center min-h-screen p-4">
+<body class="p-4 pt-16 md:p-4">
+
+    <!-- ヘッダーとハンバーガーメニュー -->
+    <header class="fixed top-0 left-0 right-0 bg-white shadow-md h-14 flex items-center px-4 z-30">
+        <button id="hamburger-button" class="p-2 text-gray-700 hover:text-blue-600 focus:outline-none">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+        </button>
+        <h1 class="ml-4 text-lg font-bold text-gray-800">熱力学 解法ステップクイズ</h1>
+    </header>
+
+    <!-- サイドバーオーバーレイ -->
+    <div id="sidebar-overlay"></div>
+    
+    <!-- サイドバー（問題選択） -->
+    <nav id="sidebar">
+        <h2 class="text-xl font-bold mb-4 text-gray-800">問題を選択</h2>
+        <ul class="space-y-2">
+            <li><button class="problem-select-button w-full text-left p-2 rounded hover:bg-gray-100" data-problem-id="q1">問題 1: 断熱圧縮の仕事</button></li>
+            <li><button class="problem-select-button w-full text-left p-2 rounded hover:bg-gray-100" data-problem-id="q2">問題 2: エンタルピーの計算</button></li>
+            <li><button class="problem-select-button w-full text-left p-2 rounded hover:bg-gray-100" data-problem-id="q3">問題 3: エンジンの出力</button></li>
+            <li><button class="problem-select-button w-full text-left p-2 rounded hover:bg-gray-100" data-problem-id="q4">問題 4: 等温・断熱膨張の仕事</button></li>
+            <li><button class="problem-select-button w-full text-left p-2 rounded hover:bg-gray-100" data-problem-id="q5">問題 5: 定積加熱の熱量</button></li>
+            <li><button class="problem-select-button w-full text-left p-2 rounded hover:bg-gray-100" data-problem-id="q6">問題 6: 圧縮機の動力</button></li>
+            <li><button class="problem-select-button w-full text-left p-2 rounded hover:bg-gray-100" data-problem-id="q7">問題 7: ポリトロープ変化</button></li>
+        </ul>
+    </nav>
+
+    <!-- 問題文確認モーダル（オーバーレイ） -->
+    <div id="modal-overlay"></div>
+    
+    <!-- 問題文確認モーダル（コンテンツ） -->
+    <div id="modal-content" class="w-11/12 max-w-lg bg-white rounded-2xl shadow-xl p-6 md:p-8">
+        <div class="flex justify-between items-center mb-4">
+            <h3 id="modal-title" class="text-xl font-bold text-gray-800">対象の問題文</h3>
+            <button id="close-modal-button" class="text-gray-500 hover:text-gray-800 text-2xl">&times;</button>
+        </div>
+        <div id="modal-problem-text" class="p-4 bg-gray-100 rounded-lg border border-gray-300">
+            <!-- JavaScriptで問題文を挿入 -->
+        </div>
+    </div>
 
     <!-- クイズ全体のコンテナ -->
-    <div id="quiz-container" class="w-full max-w-3xl bg-white rounded-2xl shadow-xl p-6 md:p-10 transition-all duration-300">
-        <!-- クイズのコンテンツはJavaScriptによってここに挿入されます -->
-        <div class="text-center text-gray-600">
-            クイズを読み込んでいます...
+    <div class="flex items-center justify-center min-h-screen pt-8"> <!-- pt-8でヘッダーとの重なりを回避 -->
+        <div id="quiz-container" class="w-full max-w-2xl bg-white rounded-2xl shadow-xl p-6 md:p-10 transition-all duration-300">
+            <!-- クイズのコンテンツはJavaScriptによってここに挿入されます -->
+            <div class="text-center text-gray-600">
+                <h2 class="text-2xl font-bold mb-4">ようこそ！</h2>
+                <p class="text-lg">左上のハンバーガーメニュー (≡) から解きたい問題を選択してください。</p>
+            </div>
         </div>
     </div>
 
     <script type="module">
         /**
          * KaTeXの自動レンダリング設定
-         * @param {HTMLElement} element - レンダリング対象の親要素
          */
         const renderMath = (element) => {
             if (window.renderMathInElement) {
@@ -54,112 +126,409 @@
                         {left: "\\(", right: "\\)", display: false},
                         {left: "\\[", right: "\\]", display: true}
                     ],
-                    throwOnError: false // エラーがあっても処理を続行
+                    throwOnError: false
                 });
             }
         };
 
-        // --- クイズデータ ---
-
-        /**
-         * 選択肢（公式）のグローバル定義
-         */
-        const allOptions = {
-            "A": { text: "エンタルピーの定義式", formula: "$h = u + pv$" },
-            "B": { text: "定常流れのエネルギー方程式 (開いた系)", formula: "$\\dot{W} = \\dot{m} \\left( (h_1 - h_2) - q_{loss} \\right)$" },
-            "C": { text: "定積変化の熱量 (閉じた系・第一法則)", formula: "$Q = \\Delta U = m C_v (T_2 - T_1)$" },
-            "D": { text: "ポリトロープ変化 ($pV^n = C$) のP-T関係", formula: "$\\frac{T_2}{T_1} = \\left(\\frac{p_2}{p_1}\\right)^{\\frac{n-1}{n}}$" },
-            "E": { text: "断熱変化の仕事 (閉じた系・第一法則)", formula: "$W = -\\Delta U = -m C_v (T_2 - T_1)$" },
-            "F": { text: "等温変化・断熱変化の仕事", formula: "$W_{iso} = p_1 V_1 \\ln\\left(\\frac{V_2}{V_1}\\right)$ と $W_{adia} = \\frac{p_1 V_1 - p_2 V_2}{\\gamma - 1}$" },
-            "G": { text: "熱機関の効率と出力", formula: "$P = \\eta \\times \\dot{Q}_{in} = \\eta \\times (\\dot{m}_{fuel} \\times H_u)$" }
+        // --- 全問題の原文データ ---
+        const allProblemTexts = {
+            "q1": "1. 外部と断熱されたシリンダ内の炭酸ガスを圧縮した時、温度が 20℃ から 90℃ に上昇した。このとき炭酸ガス 1kg を圧縮するのに費やされた仕事はいくらか。炭酸ガスの定積比熱は 658 J/kg K とする。",
+            "q2": "2. 圧力 1000 kPa、比容積 0.25 m³/kg、比内部エネルギー 2800 kJ/kg の気体 5 kg のエンタルピーはいくらか。",
+            "q3": "3. 質量 1500 kg の乗用車のガソリン 1 L あたりの走行距離は、高速道路では 12 km である。また、平均速度が 72 km/h である。ガソリンの比重を 0.9、発熱量を 44 MJ/kg、エンジンの熱効率を 0.2 としたとき、平均出力(kW)を求めよ。",
+            "q4": "4. 圧力 15 bar 体積 2 m³ の状態から体積 10 m³ への空気の膨張において、(1)等温膨張 (2)断熱膨張 のときの膨張後の圧力、膨張仕事をする仕事をそれぞれ計算せよ。比熱比は 1.4 とする。",
+            "q5": "5. 容積 5 m³ の密閉容器内に充填されている空気の初めの温度と圧力は 298 K、0.3 MPa である。この容器を加熱して圧力を 1.5 MPa に上げるには、空気の温度を何度にすればよいか。また、空気に与えられる熱量はいくらか。空気は理想気体として扱えるとし、気体定数R = 287 J/kg K、定積比熱を Cv = 720 J/kg K とする。",
+            "q6": "6. 圧力 0.2 MPa, 比容積 0.8 m³/kg の空気を 0.2 kg/s の流量で圧縮機に吸入し、圧力 0.7 MPa、比容積 0.3 m³/kg まで圧縮した。圧縮の際、内部エネルギーが 70 kJ/kg 増加し ($u_2 - u_1 = 70$)、外部に 40 kJ/kg の放熱があった ($q_{loss} = 40$)。圧縮機の動力[kW]を求めよ。",
+            "q7": "7. 3 kg の酸素が $pV^{1.3} = \\text{const}$ に従って、圧力 80 kPa、温度 20℃ の初期状態から 160℃ まで圧縮されるとき、以下の問いに答えよ。 (1) 変化後の圧力はいくらか。"
         };
 
-        /**
-         * 各問題のデータ（問題文と正解）
-         */
-        const quizData = [
-            {
-                question: "(1) 外部と断熱されたシリンダ内の気体を圧縮する（断熱圧縮）。このとき気体がされた<b>仕事</b>を、前後の温度変化と定積比熱から計算したい。",
-                answer: "E"
-            },
-            {
-                question: "(2) ある気体の圧力、比容積、内部エネルギーが分かっている。この気体の<b>エンタルピー</b>を計算したい。",
-                answer: "A"
-            },
-            {
-                question: "(3) ガソリンエンジンの効率、燃料の質量流量、発熱量が分かっている。エンジンの<b>平均出力（動力）</b>を計算したい。",
-                answer: "G"
-            },
-            {
-                question: "(4) ある初期状態の気体がある体積まで膨張する。<b>等温膨張</b> ($pV = \\text{const}$) と<b>断熱膨張</b> ($pV^\\gamma = \\text{const}$) の場合の、それぞれの<b>膨張仕事</b>を計算したい。",
-                answer: "F"
-            },
-            {
-                question: "(5) 容積一定の密閉容器（定積変化）に入った気体を加熱する。このとき気体に与えられた<b>熱量</b>を、前後の温度変化と定積比熱から計算したい。",
-                answer: "C"
-            },
-            {
-                question: "(6) 圧縮機に空気が流入し、圧縮されて流出する（開いた系・定常流れ）。流入・流出時の状態量（圧力、比容積、内部エネルギー）や外部への放熱量が分かっている。圧縮機の<b>所要動力</b>を計算したい。",
-                answer: "B"
-            },
-            {
-                question: "(7) 気体が $pV^{1.3} = \\text{const}$ （ポリトロープ変化）に従って圧縮される。初期の圧力・温度と最終温度から、<b>最終圧力</b>を計算したい。",
-                answer: "D"
-            }
-        ];
+        // --- 全問題のクイズステップデータ ---
+        const allQuizData = {
+            // 問題1: 断熱圧縮の仕事 (thermo_builder_quiz.htmlから流用・修正)
+            "q1": [
+                {
+                    stepTitle: "導入：解法の計画",
+                    question: "<span class='font-bold'>対象問題：</span>外部と断熱されたシリンダ内の気体を圧縮します。このとき気体が<span class='font-bold'>「された」</span>仕事 $W_{in}$ を求める公式を導出しましょう。",
+                    options: {}, answer: ""
+                },
+                {
+                    stepTitle: "ステップ1：基本法則の選択",
+                    question: "まず、この現象（熱、仕事、内部エネルギーの変化）の基本となる「閉じた系」の法則はどれでしょう？（$W$ は気体が「した」仕事とします）",
+                    options: {"A": "状態方程式: $PV=mRT$", "B": "熱力学第一法則: $\\Delta U = Q - W$", "C": "エンタルピーの定義: $h = u + pv$", "D": "定常流れのエネルギー方程式"},
+                    answer: "B", explanation: "素晴らしいスタートです！熱・仕事・内部エネルギーの関係を表すのは熱力学第一法則ですね。"
+                },
+                {
+                    stepTitle: "ステップ2：条件の適用（熱）",
+                    question: "問題文には「外部と<span class='font-bold'>断熱</span>された」とあります。この条件を $\\Delta U = Q - W$ に適用すると、どの項がゼロ ($0$) になりますか？",
+                    options: {"A": "$\\Delta U$", "B": "$Q$", "C": "$W$", "D": "どれもゼロにならない"},
+                    answer: "B", explanation: "その通り！「断熱」とは、外部との熱のやり取りがない ( $Q=0$ ) ことを意味します。"
+                },
+                {
+                    stepTitle: "ステップ3：第一法則の変形",
+                    question: "$Q=0$ を $\\Delta U = Q - W$ に代入すると、式はどう変形されますか？",
+                    options: {"A": "$\\Delta U = - W$", "B": "$\\Delta U = W$", "C": "$0 = Q - W$", "D": "$\\Delta U = Q$"},
+                    answer: "A", explanation: "OKです！ $\\Delta U = 0 - W$ なので、 $\\Delta U = -W$ となりますね。"
+                },
+                {
+                    stepTitle: "ステップ4：仕事の定義（重要！）",
+                    question: " $\\Delta U = -W$ の $W$ は「気体が<span class='font-bold'>した</span>仕事」です。求めたいのは「気体が<span class='font-bold'>された</span>仕事 $W_{in}$」です。 $W_{in}$ と $W$ の関係は？",
+                    options: {"A": "$W_{in} = W$", "B": "$W_{in} = -W$", "C": "$W_{in} = \\Delta U$", "D": "$W_{in} = 0$"},
+                    answer: "B", explanation: "重要ポイントです！「する」と「される」は向きが逆なので、符号も逆 ( $W_{in} = -W$ ) になります。"
+                },
+                {
+                    stepTitle: "ステップ5：式の整理",
+                    question: " $\\Delta U = -W$ と $W_{in} = -W$ を組み合わせると、「気体が<span class='font-bold'>された</span>仕事 $W_{in}$」は何と等しくなりますか？",
+                    options: {"A": "$W_{in} = \\Delta U$", "B": "$W_{in} = -\\Delta U$", "C": "$W_{in} = 0$", "D": "$W_{in} = W$"},
+                    answer: "A", explanation: "正解です！ $W_{in} = -W$ であり、 $\\Delta U = -W$ でもあるので、 $W_{in} = \\Delta U$ となります。"
+                },
+                {
+                    stepTitle: "ステップ6：内部エネルギーの表現",
+                    question: "（理想気体の場合）「内部エネルギーの変化 $\\Delta U$」は、定積比熱 $C_v$ と温度変化 $(T_2 - T_1)$ を使ってどう表されますか？（質量 $m$）",
+                    options: {"A": "$\\Delta U = m C_p (T_2 - T_1)$", "B": "$\\Delta U = m C_v (T_2 - T_1)$", "C": "$\\Delta U = m R (T_2 - T_1)$", "D": "$\\Delta U = p (V_2 - V_1)$"},
+                    answer: "B", explanation: "その通り。内部エネルギーの変化は定積比熱 $C_v$ を使って表されます。"
+                },
+                {
+                    stepTitle: "ステップ7：最終公式の完成",
+                    question: "最後です！ $W_{in} = \\Delta U$ と $\\Delta U = m C_v (T_2 - T_1)$ から、「気体が<span class='font-bold'>された</span>仕事 $W_{in}$」の最終的な公式を完成させてください。",
+                    options: {"A": "$W_{in} = m C_p (T_2 - T_1)$", "B": "$W_{in} = m C_v (T_2 - T_1)$", "C": "$W_{in} = p (V_2 - V_1)$", "D": "$W_{in} = - m C_v (T_2 - T_1)$"},
+                    answer: "B", explanation: "おめでとうございます！ $W_{in} = \\Delta U$ なので $W_{in} = m C_v (T_2 - T_1)$ となります。圧縮されて温度が上がる ($T_2 > T_1$) ので、仕事 $W_{in}$ は正の値となり、物理的にも正しいです。"
+                }
+            ],
+            // 問題2: エンタルピーの計算
+            "q2": [
+                {
+                    stepTitle: "導入：解法の計画",
+                    question: "<span class='font-bold'>対象問題：</span>圧力 $p$、比容積 $v$、比内部エネルギー $u$ が分かっている気体の、<span class='font-bold'>総エンタルピー $H$</span> を求めたい。（気体の質量 $m=5$ kg）",
+                    options: {}, answer: ""
+                },
+                {
+                    stepTitle: "ステップ1：比エンタルピーの定義",
+                    question: "まず、質量 1kg あたりの「比エンタルピー $h$」を求めるための「定義式」はどれですか？",
+                    options: {"A": "$h = u + pv$", "B": "$h = u - pv$", "C": "$h = u + p/v$", "D": "$h = Q - W$"},
+                    answer: "A", explanation: "正解です！エンタルピーは、内部エネルギー $u$ と流動仕事 $pv$ の和として定義されます。"
+                },
+                {
+                    stepTitle: "ステップ2：比エンタルピーの計算",
+                    question: " $u = 2800$ kJ/kg, $p = 1000$ kPa, $v = 0.25$ m³/kg です。単位に注意して比エンタルピー $h$ を計算してください。 (ヒント: $1 \\text{ kPa} \\times 1 \\text{ m}^3 = 1 \\text{ kJ}$)",
+                    options: {"A": "$h = 2800 + (1000 \\times 0.25) = 3050$ kJ/kg", "B": "$h = 2800 + (1000 / 0.25) = 6800$ kJ/kg", "C": "$h = 2800 + 0.25 = 2800.25$ kJ/kg", "D": "$h = 2800 / (1000 \\times 0.25) = 11.2$ kJ/kg"},
+                    answer: "A", explanation: "計算ばっちりです！ $pv = 1000 \\text{ [kPa]} \\times 0.25 \\text{ [m}^3/\\text{kg]} = 250 \\text{ [kJ/kg]}$ となります。"
+                },
+                {
+                    stepTitle: "ステップ3：総エンタルピーの計算",
+                    question: "比エンタルピー $h = 3050$ kJ/kg が求まりました。気体の質量 $m = 5$ kg のときの「総エンタルピー $H$」はいくらですか？",
+                    options: {"A": "$H = h / m = 3050 / 5 = 610$ kJ", "B": "$H = h \\times m = 3050 \\times 5 = 15250$ kJ", "C": "$H = h + m = 3050 + 5 = 3055$ kJ", "D": "$H = h = 3050$ kJ"},
+                    answer: "B", explanation: "正解です！「比」がつく量は 1kg あたりの量なので、総量を求めるには質量 $m$ を掛けます。"
+                }
+            ],
+            // 問題3: エンジンの出力
+            "q3": [
+                {
+                    stepTitle: "導入：解法の計画",
+                    question: "<span class='font-bold'>対象問題：</span>ガソリンエンジンの情報（効率 $\\eta$, 燃料発熱量 $H_u$ など）から、<span class='font-bold'>平均出力 $P$ [kW]</span> を求めたい。",
+                    options: {}, answer: ""
+                },
+                {
+                    stepTitle: "ステップ1：必要な情報の整理",
+                    question: "エンジンの「出力 $P$」を計算するために、まず必要なのは「エンジンへの入力熱量 $\\dot{Q}_{in}$」です。それを計算するために必要な「燃料の質量流量 $\\dot{m}_{fuel}$ [kg/s]」は、問題文のどの情報から計算できますか？",
+                    options: {"A": "走行距離 12 km と平均速度 72 km/h", "B": "質量 1500 kg と走行距離 12 km", "C": "走行距離 12 km とガソリン 1 L", "D": "平均速度 72 km/h と走行距離 12 km/L"},
+                    answer: "D", explanation: "その通り！ (72 km/h) / (12 km/L) = 6 L/h という「燃料の体積流量 $\\dot{V}_{fuel}$」が計算できますね。"
+                },
+                {
+                    stepTitle: "ステップ2：質量流量の計算",
+                    question: "燃料の体積流量 $\\dot{V}_{fuel} = 6$ L/h が分かりました。次にこれを「質量流量 $\\dot{m}_{fuel}$ [kg/s]」に変換します。ガソリンの比重 0.9 (水の密度 1 kg/L) を使います。",
+                    options: {"A": "$6 \\text{ [L/h]} \\times 0.9 \\text{ [kg/L]} / 3600 \\text{ [s/h]} = 0.0015$ kg/s", "B": "$6 \\text{ [L/h]} / 0.9 \\text{ [kg/L]} \\times 3600 \\text{ [s/h]} = 24000$ kg/s", "C": "$6 \\text{ [L/h]} \\times 0.9 \\text{ [kg/L]} \\times 3600 \\text{ [s/h]} = 19440$ kg/s", "D": "$6 \\text{ [L/h]} / 0.9 \\text{ [kg/L]} / 3600 \\text{ [s/h]} = 0.00185$ kg/s"},
+                    answer: "A", explanation: "計算OKです！ (体積流量) x (密度) で質量流量になります。単位時間 [h] -> [s] の変換も必要ですね。"
+                },
+                {
+                    stepTitle: "ステップ3：入力熱量の計算",
+                    question: "質量流量 $\\dot{m}_{fuel} = 0.0015$ kg/s と発熱量 $H_u = 44$ MJ/kg (= 44000 kJ/kg) から、入力熱量 $\\dot{Q}_{in}$ [kW] を計算する式は？",
+                    options: {"A": "$\\dot{Q}_{in} = H_u / \\dot{m}_{fuel} = 44000 / 0.0015 = 29333$ kW", "B": "$\\dot{Q}_{in} = \\dot{m}_{fuel} \\times H_u = 0.0015 \\times 44000 = 66$ kW", "C": "$\\dot{Q}_{in} = \\dot{m}_{fuel} / H_u = 0.0015 / 44000 \\approx 0$ kW", "D": "$\\dot{Q}_{in} = \\dot{m}_{fuel} + H_u = 0.0015 + 44000 \\approx 44000$ kW"},
+                    answer: "B", explanation: "[kg/s] x [kJ/kg] = [kJ/s] = [kW] となり、単位も合っていますね。"
+                },
+                {
+                    stepTitle: "ステップ4：平均出力の計算",
+                    question: "入力熱量 $\\dot{Q}_{in} = 66$ kW と熱効率 $\\eta = 0.2$ から、最終的な平均出力 $P$ [kW] を計算する式は？",
+                    options: {"A": "$P = \\dot{Q}_{in} / \\eta = 66 / 0.2 = 330$ kW", "B": "$P = \\eta / \\dot{Q}_{in} = 0.2 / 66 = 0.003$ kW", "C": "$P = \\eta \\times \\dot{Q}_{in} = 0.2 \\times 66 = 13.2$ kW", "D": "$P = \\dot{Q}_{in} - \\eta = 66 - 0.2 = 65.8$ kW"},
+                    answer: "C", explanation: "正解です！ 熱効率 ＝ (出力) / (入力) なので、 (出力) = (効率) x (入力) となります。"
+                }
+            ],
+            // 問題4: 等温・断熱膨張の仕事
+            "q4": [
+                {
+                    stepTitle: "導入：解法の計画",
+                    question: "<span class='font-bold'>対象問題：</span>(1) 等温膨張 ($pV = C$) と (2) 断熱膨張 ($pV^\\gamma = C$) の場合の、<span class='font-bold'>膨張仕事 $W$</span> を求める。",
+                    options: {}, answer: ""
+                },
+                {
+                    stepTitle: "ステップ1：仕事の基本式",
+                    question: "（準静的変化における）閉じた系の気体が「する」仕事 $W$ を計算する、圧力 $p$ と体積 $V$ を使った積分形はどれですか？",
+                    options: {"A": "$W = \\int V dp$", "B": "$W = \\int p dV$", "C": "$W = p_2 V_2 - p_1 V_1$", "D": "$W = V_2 - V_1$"},
+                    answer: "B", explanation: "基本ですね！仕事は (圧力) x (体積変化) の微小量を積分（足し合わせ）したものです。"
+                },
+                {
+                    stepTitle: "ステップ2：(1) 等温膨張の仕事",
+                    question: "$pV = p_1 V_1 = C$ (一定) のとき、$p = C/V = p_1 V_1 / V$ となります。これを $W = \\int_{V_1}^{V_2} p dV$ に代入して積分した結果は？",
+                    options: {"A": "$W = p_1 V_1 (V_2 - V_1)$", "B": "$W = C \\int (1/V) dV = p_1 V_1 \\ln(V_2 / V_1)$", "C": "$W = C (V_2^2 - V_1^2)$", "D": "$W = (p_2 V_2 - p_1 V_1) / (1-n)$"},
+                    answer: "B", explanation: "正解です。 $\\int (1/V) dV$ の積分は $\\ln(V)$ となりますね。"
+                },
+                {
+                    stepTitle: "ステップ3：(2) 断熱膨張の仕事",
+                    question: "$pV^\\gamma = p_1 V_1^\\gamma = C$ (一定) のとき、$p = C / V^\\gamma$ となります。これを $W = \\int_{V_1}^{V_2} p dV$ に代入して積分した結果は？ (ヒント: $\\int V^{-\\gamma} dV = \\frac{V^{1-\\gamma}}{1-\\gamma}$)",
+                    options: {"A": "$W = C \\left[ \\frac{V^{1-\\gamma}}{1-\\gamma} \\right]_{V_1}^{V_2} = \\frac{C V_2^{1-\\gamma} - C V_1^{1-\\gamma}}{1-\\gamma} = \\frac{p_2 V_2 - p_1 V_1}{1-\\gamma}$", "B": "$W = C \\ln(V_2 / V_1)$", "C": "$W = C (V_2 - V_1)$", "D": "$W = p_1 V_1$"},
+                    answer: "A", explanation: "見事な計算です！ $C = p_2 V_2^\\gamma = p_1 V_1^\\gamma$ の関係を使って整理すると、この有名な形になりますね。"
+                }
+            ],
+            // 問題5: 定積加熱の熱量
+            "q5": [
+                {
+                    stepTitle: "導入：解法の計画",
+                    question: "<span class='font-bold'>対象問題：</span>容積一定の密閉容器（定積変化）に入った気体を加熱する。このとき気体に与えられた<span class='font-bold'>熱量 $Q$</span> を求めたい。",
+                    options: {}, answer: ""
+                },
+                {
+                    stepTitle: "ステップ1：基本法則の選択",
+                    question: "「閉じた系」の熱、仕事、内部エネルギーの関係を示す基本法則はどれですか？",
+                    options: {"A": "定常流れのエネルギー方程式", "B": "状態方程式 $pV=mRT$", "C": "熱力学第一法則 $\\Delta U = Q - W$", "D": "エンタルピーの定義 $h=u+pv$"},
+                    answer: "C", explanation: "正解です。閉じた系のエネルギー保存則ですね。"
+                },
+                {
+                    stepTitle: "ステップ2：条件の適用（仕事）",
+                    question: "「容積一定（定積変化）」という条件から、気体が「した」仕事 $W$ はどうなりますか？ (ヒント: $W = \\int p dV$)",
+                    options: {"A": "$W = 0$ (体積変化 $dV=0$ のため)", "B": "$W = Q$ (熱量と等しい)", "C": "$W = \\Delta U$ (内部エネルギー変化と等しい)", "D": "$W$ は計算できない"},
+                    answer: "A", explanation: "その通り！体積が変化しないので、ピストンを押すような仕事は発生しません ($W=0$)。"
+                },
+                {
+                    stepTitle: "ステップ3：第一法則の変形",
+                    question: "$W=0$ を $\\Delta U = Q - W$ に代入すると、熱量 $Q$ は何と等しくなりますか？",
+                    options: {"A": "$Q = -\\Delta U$", "B": "$Q = W = 0$", "C": "$Q = \\Delta U$", "D": "$Q = -W$"},
+                    answer: "C", explanation: "正解です。 $\\Delta U = Q - 0$ なので $Q = \\Delta U$ となります。つまり「加えられた熱は、すべて内部エネルギーの増加に使われた」ということです。"
+                },
+                {
+                    stepTitle: "ステップ4：必要な値の計算",
+                    question: "$Q = \\Delta U = m C_v (T_2 - T_1)$ を計算したいです。しかし $m$ と $T_2$ が不明です。まず $m$ を初期状態 ($T_1, p_1$) から計算する式は？",
+                    options: {"A": "$m = p_1 V_1 / (R T_1)$", "B": "$m = R T_1 / (p_1 V_1)$", "C": "$m = p_1 T_1 / (R V_1)$", "D": "$m = C_v (T_2 - T_1)$"},
+                    answer: "A", explanation: "状態方程式 $p_1 V_1 = m R T_1$ を変形すれば $m$ が求まりますね。"
+                },
+                {
+                    stepTitle: "ステップ5：必要な値の計算 (続き)",
+                    question: "次に、最終温度 $T_2$ を計算します。定積変化 ($V_1=V_2$) で、状態1 ($p_1, T_1$) から状態2 ($p_2, T_2$) に変化した時の関係式は？ (ゲイ＝リュサックの法則)",
+                    options: {"A": "$p_1/T_1 = p_2/T_2$", "B": "$p_1 T_1 = p_2 T_2$", "C": "$p_1 V_1 = p_2 V_2$", "D": "$T_1/V_1 = T_2/V_2$"},
+                    answer: "A", explanation: "正解です。 $p_1 V_1 / T_1 = p_2 V_2 / T_2$ (ボイル・シャルルの法則) で $V_1=V_2$ なので、 $p/T = \\text{const}$ となります。"
+                },
+                {
+                    stepTitle: "ステップ6：最終計算",
+                    question: "これで $m$, $T_1$, $T_2$, $C_v$ が全て分かります。最終的に熱量 $Q$ を計算する式はどれですか？",
+                    options: {"A": "$Q = m C_p (T_2 - T_1)$", "B": "$Q = m C_v (T_2 - T_1)$", "C": "$Q = m R (T_2 - T_1)$", "D": "$Q = p_1 (V_2 - V_1)$"},
+                    answer: "B", explanation: "お疲れ様でした！ステップ3で導いた $Q = \\Delta U$ と、 $\\Delta U = m C_v (T_2 - T_1)$ を組み合わせた、この式が答えです。"
+                }
+            ],
+            // 問題6: 圧縮機の動力 (既存のものを流用・修正)
+            "q6": [
+                {
+                    stepTitle: "導入：解法の計画",
+                    question: "<span class='font-bold'>対象問題：</span>圧縮機の所要動力を求める問題です。（開いた系・定常流れ）<br><br>この問題を解くための正しい手順を、ステップバイステップで選んでいきましょう。",
+                    options: {}, answer: ""
+                },
+                {
+                    stepTitle: "ステップ1：動力計算の準備",
+                    question: "最終的に「動力 $\\dot{W}$ [kW]」を求めたいです。開いた系の動力計算には、内部エネルギー $u$ よりも便利な状態量を使います。まず何を計算すべきですか？",
+                    options: {"A": "入口と出口の**エンタルピー** $h$ を計算する ($h = u + pv$)", "B": "入口と出口の**温度** $T$ を計算する ($pv = RT$)", "C": "気体の**比熱** $C_v$ を計算する", "D": "閉じた系の仕事 $W$ を計算する ($W = \\int p dV$)"},
+                    answer: "A", explanation: "その通り！開いた系では、内部エネルギー $u$ と流動仕事 $pv$ をまとめた「エンタルピー $h$」を使うと式がスッキリします。"
+                },
+                {
+                    stepTitle: "ステップ2：エンタルピー変化の計算",
+                    question: "では、エンタルピーの変化量 $(h_2 - h_1)$ を計算します。定義式 $h = u + pv$ から、変化量の関係式はどれですか？",
+                    options: {"A": "$h_2 - h_1 = (u_2 - u_1) + (p_2 v_2 - p_1 v_1)$", "B": "$h_2 - h_1 = (u_2 - u_1) + (p_1 v_1 - p_2 v_2)$", "C": "$h_2 - h_1 = (u_2 + u_1) + (p_2 v_2 + p_1 v_1)$", "D": "$h_2 - h_1 = (u_2 - u_1) \\times (p_2 v_2 - p_1 v_1)$"},
+                    answer: "A", explanation: "正解です。変化量 $\\Delta h = \\Delta u + \\Delta(pv)$ ということですね。"
+                },
+                {
+                    stepTitle: "ステップ3：動力の計算",
+                    question: "エンタルピー変化 $(h_2 - h_1)$ が計算できました。次に、流量 $\\dot{m}$、放熱量 $q_{loss}$ を使って動力 $\\dot{W}$ を求めるための、開いた系の基本法則はどれですか？",
+                    options: {"A": "熱力学第一法則 (閉じた系): $\\Delta U = Q - W$", "B": "定常流れのエネルギー方程式: $\\dot{W} = \\dot{m} ( (h_1 - h_2) - q_{loss} )$", "C": "状態方程式: $P\\dot{V} = \\dot{m}RT$", "D": "断熱変化の式: $p_1 v_1^\\gamma = p_2 v_2^\\gamma$"},
+                    answer: "B", explanation: "正解です！これぞ開いた系のエネルギー保存則「定常流れのエネルギー方程式」です。（※運動エネルギーと位置エネルギーの変化は無視しています）"
+                },
+                {
+                    stepTitle: "ステップ4：最終計算",
+                    question: "値 ($h_2-h_1=120, q_{loss}=40, \\dot{m}=0.2$) を $\\dot{W} = \\dot{m} ( (h_1 - h_2) - q_{loss} )$ に代入する式として正しいのは？ (ヒント: $h_1 - h_2 = -(h_2 - h_1)$)",
+                    options: {"A": "$\\dot{W} = 0.2 \\times ( 120 - 40 )$", "B": "$\\dot{W} = 0.2 \\times ( -120 - 40 )$", "C": "$\\dot{W} = 0.2 \\times ( 120 + 40 )$", "D": "$\\dot{W} = 0.2 \\times ( -120 + 40 )$"},
+                    answer: "B", explanation: "$h_1 - h_2 = - (h_2 - h_1) = -120$ [kJ/kg] です。放熱 $q_{loss} = 40$ [kJ/kg] も系から失われるので、式は $\\dot{W} = 0.2 \\times (-120 - 40) = -32$ [kW] となります。負号は「外部から仕事をされる（動力を消費する）」ことを意味します。"
+                }
+            ],
+            // 問題7: ポリトロープ変化
+            "q7": [
+                {
+                    stepTitle: "導入：解法の計画",
+                    question: "<span class='font-bold'>対象問題：</span>気体が $pV^{1.3} = \\text{const}$ （ポリトロープ変化）に従って圧縮される。初期状態 ($p_1, T_1$) と最終温度 $T_2$ から、<span class='font-bold'>最終圧力 $p_2$</span> を求めたい。",
+                    options: {}, answer: ""
+                },
+                {
+                    stepTitle: "ステップ1：基本法則の組み合わせ",
+                    question: "この問題を解くには2つの法則を使います。1つは $pV^n = C$ (n=1.3) です。もう1つは、気体の状態を結びつけるどの法則ですか？",
+                    options: {"A": "熱力学第一法則 $\\Delta U = Q - W$", "B": "理想気体の状態方程式 $pV = mRT$", "C": "エンタルピーの定義 $h = u + pv$", "D": "定常流れのエネルギー方程式"},
+                    answer: "B", explanation: "正解です。$p, V, T$ の3つの状態量を結びつけるには、状態方程式が不可欠です。"
+                },
+                {
+                    stepTitle: "ステップ2：式の変形",
+                    question: "$pV^n = C$ と $pV = mRT$ から、関係ない $V$ を消去したい。状態方程式を $V = mRT/p$ と変形して $pV^n = C$ に代入した式は？",
+                    options: {"A": "$p (mRT/p)^n = C$", "B": "$p (p / mRT)^n = C$", "C": "$V (mRT/V)^n = C$", "D": "$p + (mRT/p)^n = C$"},
+                    answer: "A", explanation: "OKです！ $V$ があった場所に $(mRT/p)$ をそのまま代入すればよいですね。"
+                },
+                {
+                    stepTitle: "ステップ3：指数の整理",
+                    question: "$p (mRT/p)^n = C$ を整理します。 $p \\cdot \\frac{(mR)^n T^n}{p^n} = C$ となり、 $p$ の指数をまとめるとどうなりますか？",
+                    options: {"A": "$p^{n} T^n = C'$", "B": "$p^{1+n} T^n = C'$", "C": "$p^{1-n} T^n = C'$", "D": "$p T^n = C'$"},
+                    answer: "C", explanation: "$p / p^n = p^{1-n}$ ですね！ $m, R$ は定数なので、 $C$ とまとめて $C'$ (新しい定数) としました。"
+                },
+                {
+                    stepTitle: "ステップ4：状態1と状態2の関係",
+                    question: "$p^{1-n} T^n = C'$ (一定) ということは、状態1と状態2でこの値は等しいはずです。正しい式はどれですか？",
+                    options: {"A": "$p_1^{1-n} T_1^n = p_2^{1-n} T_2^n$", "B": "$p_1^{1-n} / T_1^n = p_2^{1-n} / T_2^n$", "C": "$p_1 T_1 = p_2 T_2$", "D": "$p_1 / T_1 = p_2 / T_2$"},
+                    answer: "A", explanation: "その通りです。これで $p$ と $T$ だけの関係式が導出できました。"
+                },
+                {
+                    stepTitle: "ステップ5：最終公式の導出",
+                    question: "$p_1^{1-n} T_1^n = p_2^{1-n} T_2^n$ を $\\frac{T_2}{T_1}$ の形に整理してください。",
+                    options: {"A": "$\\frac{T_2}{T_1} = \\left(\\frac{p_2}{p_1}\\right)^{\\frac{n-1}{n}}$", "B": "$\\frac{T_2}{T_1} = \\left(\\frac{p_2}{p_1}\\right)^{\\frac{1-n}{n}}$", "C": "$\\frac{T_2}{T_1} = \\left(\\frac{p_2}{p_1}\\right)^{n}$", "D": "$\\frac{T_2}{T_1} = \\left(\\frac{p_2}{p_1}\\right)^{1-n}$"},
+                    answer: "A", explanation: "$\\frac{T_2^n}{T_1^n} = \\frac{p_1^{1-n}}{p_2^{1-n}} = \\left(\\frac{p_2}{p_1}\\right)^{n-1}$ となり、両辺を $1/n$ 乗すればこの式になりますね！これを使えば $p_2$ が計算できます。"
+                }
+            ]
+        };
 
         // --- クイズロジック ---
 
         const quizContainer = document.getElementById('quiz-container');
-        let currentQuestionIndex = 0;
-        let score = 0;
-        let answerChecked = false; // 回答がチェックされたかどうかのフラグ
+        const modalOverlay = document.getElementById('modal-overlay');
+        const modalContent = document.getElementById('modal-content');
+        const modalTitle = document.getElementById('modal-title');
+        const modalProblemText = document.getElementById('modal-problem-text');
+        const closeModalButton = document.getElementById('close-modal-button');
+        
+        const sidebar = document.getElementById('sidebar');
+        const sidebarOverlay = document.getElementById('sidebar-overlay');
+        const hamburgerButton = document.getElementById('hamburger-button');
+
+        let currentProblemId = null; // 現在選択中の問題ID
+        let currentQuizSteps = []; // 現在の問題のステップデータ
+        let currentStepIndex = 0;
+        let answerChecked = false;
 
         /**
-         * クイズを開始（またはリスタート）する関数
+         * モーダルを開く
          */
-        function startQuiz() {
-            currentQuestionIndex = 0;
-            score = 0;
-            answerChecked = false;
-            renderQuestion();
+        function openModal() {
+            if (!currentProblemId) return;
+            modalTitle.textContent = `対象の問題文（問題 ${currentProblemId.substring(1)}）`;
+            // テキストを挿入し、KaTeXがレンダリングできるようにする
+            modalProblemText.innerHTML = allProblemTexts[currentProblemId].replace(/\n/g, '<br>');
+            renderMath(modalProblemText);
+            
+            modalOverlay.style.display = 'block';
+            modalContent.style.display = 'block';
+            setTimeout(() => { modalOverlay.style.opacity = '1'; }, 10);
         }
 
         /**
-         * 現在の問題を描画する関数
+         * モーダルを閉じる
          */
-        function renderQuestion() {
-            answerChecked = false;
-            const questionData = quizData[currentQuestionIndex];
-            
-            // プログレスバーの計算
-            const progress = ((currentQuestionIndex + 1) / quizData.length) * 100;
+        function closeModal() {
+            modalOverlay.style.opacity = '0';
+            setTimeout(() => {
+                modalOverlay.style.display = 'none';
+                modalContent.style.display = 'none';
+            }, 300);
+        }
+        
+        modalOverlay.addEventListener('click', closeModal);
+        closeModalButton.addEventListener('click', closeModal);
 
-            // 選択肢ボタンのHTMLを動的に生成
+        /**
+         * サイドバーを開く
+         */
+        function openSidebar() {
+            sidebarOverlay.style.display = 'block';
+            setTimeout(() => { 
+                sidebar.style.transform = 'translateX(0)';
+                sidebarOverlay.style.opacity = '1';
+            }, 10);
+        }
+
+        /**
+         * サイドバーを閉じる
+         */
+        function closeSidebar() {
+            sidebar.style.transform = 'translateX(-100%)';
+            sidebarOverlay.style.opacity = '0';
+            setTimeout(() => {
+                sidebarOverlay.style.display = 'none';
+            }, 300);
+        }
+
+        hamburgerButton.addEventListener('click', openSidebar);
+        sidebarOverlay.addEventListener('click', closeSidebar);
+
+        /**
+         * 問題選択ボタンのイベントリスナー
+         */
+        document.querySelectorAll('.problem-select-button').forEach(button => {
+            button.addEventListener('click', (e) => {
+                const problemId = e.currentTarget.dataset.problemId;
+                startQuiz(problemId);
+                closeSidebar();
+            });
+        });
+
+        /**
+         * クイズを開始（またはリスタート）する関数
+         * @param {string} problemId - 開始する問題のID (e.g., "q1")
+         */
+        function startQuiz(problemId) {
+            currentProblemId = problemId;
+            currentQuizSteps = allQuizData[problemId];
+            currentStepIndex = 0;
+            answerChecked = false;
+            renderStep();
+        }
+
+        /**
+         * 現在のステップを描画する関数
+         */
+        function renderStep() {
+            answerChecked = false;
+            const stepData = currentQuizSteps[currentStepIndex];
+            
+            const progress = ((currentStepIndex + 1) / currentQuizSteps.length) * 100;
+
             let optionsHtml = '';
-            for (const [key, option] of Object.entries(allOptions)) {
-                optionsHtml += `
-                    <button data-option="${key}" class="option-button w-full text-left p-4 border rounded-lg hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-400 transition-all duration-200">
-                        <span class="font-bold text-lg text-blue-600 mr-3">${key}</span>
-                        <span class="text-sm text-gray-700 mr-2">${option.text}:</span>
-                        <span class="block md:inline text-gray-900">${option.formula}</span>
-                    </button>
-                `;
+            if (stepData.options && Object.keys(stepData.options).length > 0) {
+                for (const [key, text] of Object.entries(stepData.options)) {
+                    optionsHtml += `
+                        <button data-option="${key}" class="option-button w-full text-left p-4 border rounded-lg hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-400 transition-all duration-200 flex items-center">
+                            <span class="font-bold text-lg text-blue-600 mr-3">${key}</span>
+                            <span class="text-gray-900">${text}</span>
+                        </button>
+                    `;
+                }
             }
 
-            // クイズコンテナの中身を問題ページで上書き
             quizContainer.innerHTML = `
-                <!-- プログレスバーと問題番号 -->
+                <!-- 問題文確認ボタン -->
+                <div class="text-right mb-4">
+                    <button id="open-modal-button" class="px-4 py-2 bg-blue-100 text-blue-700 font-semibold rounded-lg hover:bg-blue-200 transition-all duration-200 text-sm">
+                        対象の問題文を確認
+                    </button>
+                </div>
+
+                <!-- プログレスバーとステップ番号 -->
                 <div class="mb-6">
-                    <h2 class="text-xl font-bold text-gray-800 mb-3">問題 ${currentQuestionIndex + 1} / ${quizData.length}</h2>
+                    <h2 class="text-xl font-bold text-gray-800 mb-3">${stepData.stepTitle} (${currentStepIndex + 1} / ${currentQuizSteps.length})</h2>
                     <div class="w-full bg-gray-200 rounded-full h-2.5">
                         <div class="bg-blue-500 h-2.5 rounded-full" style="width: ${progress}%"></div>
                     </div>
                 </div>
                 
                 <!-- 問題文 -->
-                <div class="mb-6 p-5 bg-gray-50 rounded-lg border border-gray-200">
-                    <p class="text-lg leading-relaxed text-gray-900">${questionData.question}</p>
+                <div class="mb-6 p-5 bg-gray-50 rounded-lg border border-gray-200 min-h-[100px]">
+                    <p class="text-lg leading-relaxed text-gray-900">${stepData.question}</p>
                 </div>
 
                 <!-- 選択肢 -->
@@ -168,17 +537,33 @@
                 </div>
 
                 <!-- フィードバックとナビゲーション -->
-                <div id="feedback-container" class="mt-4 h-12"></div>
+                <div id="feedback-container" class="mt-4 min-h-[3rem]"></div>
                 <div id="nav-container" class="mt-4 text-right"></div>
             `;
 
-            // HTMLが挿入された後に数式をレンダリング
             renderMath(quizContainer);
+            
+            document.getElementById('open-modal-button').addEventListener('click', openModal);
 
-            // 各選択肢ボタンにクリックイベントを設定
-            document.querySelectorAll('.option-button').forEach(button => {
-                button.addEventListener('click', checkAnswer);
-            });
+            if (Object.keys(stepData.options).length === 0) {
+                showIntroNav();
+            } else {
+                document.querySelectorAll('.option-button').forEach(button => {
+                    button.addEventListener('click', checkAnswer);
+                });
+            }
+        }
+
+        /**
+         * 導入ステップ用のナビゲーションを表示
+         */
+        function showIntroNav() {
+            const navContainer = document.getElementById('nav-container');
+            const nextButton = document.createElement('button');
+            nextButton.innerHTML = '解法ステップ開始 →';
+            nextButton.className = 'px-6 py-3 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700 transition-all duration-200 shadow-md';
+            nextButton.onclick = nextStep;
+            navContainer.appendChild(nextButton);
         }
 
         /**
@@ -186,56 +571,56 @@
          * @param {Event} event - クリックイベント
          */
         function checkAnswer(event) {
-            if (answerChecked) return; // 既に回答チェック済みなら何もしない
+            if (answerChecked) return;
             answerChecked = true;
 
             const selectedButton = event.currentTarget;
             const selectedOption = selectedButton.dataset.option;
-            const correctAnswer = quizData[currentQuestionIndex].answer;
+            const stepData = currentQuizSteps[currentStepIndex];
+            const correctAnswer = stepData.answer;
 
             const feedbackContainer = document.getElementById('feedback-container');
             const navContainer = document.getElementById('nav-container');
 
-            // すべてのボタンを無効化し、ホバー効果を削除
             document.querySelectorAll('.option-button').forEach(button => {
                 button.disabled = true;
                 button.classList.remove('hover:bg-gray-100');
             });
 
             if (selectedOption === correctAnswer) {
-                // 正解の場合
-                score++;
                 selectedButton.classList.add('bg-green-100', 'border-green-400', 'ring-2', 'ring-green-300');
-                feedbackContainer.innerHTML = `<p class="text-lg font-bold text-green-600">正解です！</p>`;
+                feedbackContainer.innerHTML = `<p class="text-lg font-bold text-green-600">正解！</p><p class="text-gray-700">${stepData.explanation}</p>`;
             } else {
-                // 不正解の場合
                 selectedButton.classList.add('bg-red-100', 'border-red-400', 'ring-2', 'ring-red-300');
-                feedbackContainer.innerHTML = `<p class="text-lg font-bold text-red-600">不正解です。正解は ${correctAnswer} です。</p>`;
+                feedbackContainer.innerHTML = `<p class="text-lg font-bold text-red-600">おしい！</p><p class="text-gray-700">正解は <span class='font-bold'>${correctAnswer}</span> です。 ${stepData.explanation}</p>`;
                 
-                // 正解のボタンをハイライト
                 const correctButton = document.querySelector(`.option-button[data-option="${correctAnswer}"]`);
                 if (correctButton) {
                     correctButton.classList.add('bg-green-100', 'border-green-400');
                 }
             }
 
-            // 「次へ」ボタンを表示
-            const isLastQuestion = currentQuestionIndex === quizData.length - 1;
-            const nextButtonText = isLastQuestion ? '結果を見る' : '次の問題へ';
+            const isLastStep = currentStepIndex === currentQuizSteps.length - 1;
+            const nextButtonText = isLastStep ? '解法まとめを見る' : '次のステップへ →';
             const nextButton = document.createElement('button');
             nextButton.innerHTML = nextButtonText;
-            nextButton.className = 'px-6 py-3 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700 transition-all duration-200 shadow-md';
-            nextButton.onclick = isLastQuestion ? showResults : nextQuestion;
-            navContainer.appendChild(nextButton);
+            nextButton.className = 'px-6 py-3 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700 transition-all duration-200 shadow-md animate-pulse';
+            nextButton.onclick = isLastStep ? showResults : nextStep;
+            
+            setTimeout(() => {
+                navContainer.appendChild(nextButton);
+                nextButton.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 1000); 
         }
 
         /**
-         * 次の問題に進む関数
+         * 次のステップに進む関数
          */
-        function nextQuestion() {
-            currentQuestionIndex++;
-            if (currentQuestionIndex < quizData.length) {
-                renderQuestion();
+        function nextStep() {
+            currentStepIndex++;
+            if (currentStepIndex < currentQuizSteps.length) {
+                renderStep();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
             } else {
                 showResults();
             }
@@ -245,33 +630,44 @@
          * 最終結果を表示する関数
          */
         function showResults() {
+            // 解法のまとめを動的に生成（ここではq6のものを例としてハードコード。理想はこれも動的に）
+            // 簡単のため、最後のステップの解説を「まとめ」として表示
+            const lastStepExplanation = currentQuizSteps[currentQuizSteps.length - 1].explanation;
+
             quizContainer.innerHTML = `
                 <div class="text-center">
-                    <h2 class="text-3xl font-bold text-gray-800 mb-6">クイズ終了！</h2>
-                    <p class="text-xl text-gray-700 mb-8">あなたは全 ${quizData.length} 問中、<span class="font-bold text-blue-600 text-2xl">${score}</span> 問正解しました。</p>
+                    <h2 class="text-3xl font-bold text-gray-800 mb-6">解法ステップ完了！ (問題 ${currentProblemId.substring(1)})</h2>
+                    <p class="text-lg text-gray-700 mb-6">お疲れ様でした。この問題の解法手順がマスターできましたね。</p>
+                    <div class="p-6 bg-gray-50 rounded-lg border border-gray-200 text-left mb-8">
+                        <h3 class="text-xl font-bold text-gray-800 mb-4">解法のポイント：</h3>
+                        <p class="text-lg text-gray-800">${lastStepExplanation}</p>
+                    </div>
                     <button id="restart-button" class="px-8 py-4 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700 transition-all duration-200 shadow-lg text-lg">
-                        もう一度挑戦する
+                        他の問題を選ぶ (≡)
                     </button>
                 </div>
             `;
+            
+            renderMath(quizContainer);
 
-            // リスタートボタンにイベントを設定
-            document.getElementById('restart-button').addEventListener('click', startQuiz);
+            // リスタートボタン（実際はメニューを開くだけ）
+            document.getElementById('restart-button').addEventListener('click', openSidebar);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
         /**
-         * KaTeXライブラリの読み込みを待ってからクイズを開始する
+         * KaTeXライブラリの読み込みを待ってから実行する
          */
         function checkKatexAndStart() {
             if (window.renderMathInElement) {
-                startQuiz();
+                // KaTeXが読み込まれた
+                // 初期状態ではクイズを開始せず、メニューからの選択を待つ
+                // renderMath(document.body); // 初期表示に数式があれば
             } else {
-                // KaTeXがまだ読み込まれていない場合、100ms待って再試行
                 setTimeout(checkKatexAndStart, 100);
             }
         }
         
-        // 実行開始
         checkKatexAndStart();
 
     </script>
