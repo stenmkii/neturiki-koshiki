@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>熱力学公式 マッチングクイズ</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- KaTeX (数式表示ライブラリ) CDN -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/katex.min.css" xintegrity="sha384-KiWOvVjnN8qwZuA/jT9O2bJ+N/Qo2tGzQ/cTqS/UeN/aT8CUVJqP2GdMQA23stL2" crossorigin="anonymous">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/katex.min.js" xintegrity="sha384-hIoIeYJkLgQEZtrEETlV2M/7g8eJqSGMloAnN/Jd1rV0pqsjCRAgLqjQk9KBYV2i" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/contrib/auto-render.min.js" xintegrity="sha384-+VBxd3rYvV6XGSIInS/dW2wN1n8M/POeCbtIinM/UaJgfeD+DVI2M/0BfJOAnYmd" crossorigin="anonymous"></script>
+    
+    <style>
+        /* Noto Sans JPフォントを読み込む */
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap');
+        
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #f0f4f8; /* 背景色を少しグレーに */
+        }
+        /* KaTeXのフォントサイズを調整 */
+        .katex {
+            font-size: 1.1em;
+            text-align: left; /* KaTeXの数式を左揃えに */
+        }
+        .option-button .katex {
+            display: inline-block; /* ボタン内の数式が改行しないように */
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <!-- クイズ全体のコンテナ -->
+    <div id="quiz-container" class="w-full max-w-3xl bg-white rounded-2xl shadow-xl p-6 md:p-10 transition-all duration-300">
+        <!-- クイズのコンテンツはJavaScriptによってここに挿入されます -->
+        <div class="text-center text-gray-600">
+            クイズを読み込んでいます...
+        </div>
+    </div>
+
+    <script type="module">
+        /**
+         * KaTeXの自動レンダリング設定
+         * @param {HTMLElement} element - レンダリング対象の親要素
+         */
+        const renderMath = (element) => {
+            if (window.renderMathInElement) {
+                window.renderMathInElement(element, {
+                    delimiters: [
+                        {left: "$$", right: "$$", display: true},
+                        {left: "$", right: "$", display: false},
+                        {left: "\\(", right: "\\)", display: false},
+                        {left: "\\[", right: "\\]", display: true}
+                    ],
+                    throwOnError: false // エラーがあっても処理を続行
+                });
+            }
+        };
+
+        // --- クイズデータ ---
+
+        /**
+         * 選択肢（公式）のグローバル定義
+         */
+        const allOptions = {
+            "A": { text: "エンタルピーの定義式", formula: "$h = u + pv$" },
+            "B": { text: "定常流れのエネルギー方程式 (開いた系)", formula: "$\\dot{W} = \\dot{m} \\left( (h_1 - h_2) - q_{loss} \\right)$" },
+            "C": { text: "定積変化の熱量 (閉じた系・第一法則)", formula: "$Q = \\Delta U = m C_v (T_2 - T_1)$" },
+            "D": { text: "ポリトロープ変化 ($pV^n = C$) のP-T関係", formula: "$\\frac{T_2}{T_1} = \\left(\\frac{p_2}{p_1}\\right)^{\\frac{n-1}{n}}$" },
+            "E": { text: "断熱変化の仕事 (閉じた系・第一法則)", formula: "$W = -\\Delta U = -m C_v (T_2 - T_1)$" },
+            "F": { text: "等温変化・断熱変化の仕事", formula: "$W_{iso} = p_1 V_1 \\ln\\left(\\frac{V_2}{V_1}\\right)$ と $W_{adia} = \\frac{p_1 V_1 - p_2 V_2}{\\gamma - 1}$" },
+            "G": { text: "熱機関の効率と出力", formula: "$P = \\eta \\times \\dot{Q}_{in} = \\eta \\times (\\dot{m}_{fuel} \\times H_u)$" }
+        };
+
+        /**
+         * 各問題のデータ（問題文と正解）
+         */
+        const quizData = [
+            {
+                question: "(1) 外部と断熱されたシリンダ内の気体を圧縮する（断熱圧縮）。このとき気体がされた<b>仕事</b>を、前後の温度変化と定積比熱から計算したい。",
+                answer: "E"
+            },
+            {
+                question: "(2) ある気体の圧力、比容積、内部エネルギーが分かっている。この気体の<b>エンタルピー</b>を計算したい。",
+                answer: "A"
+            },
+            {
+                question: "(3) ガソリンエンジンの効率、燃料の質量流量、発熱量が分かっている。エンジンの<b>平均出力（動力）</b>を計算したい。",
+                answer: "G"
+            },
+            {
+                question: "(4) ある初期状態の気体がある体積まで膨張する。<b>等温膨張</b> ($pV = \\text{const}$) と<b>断熱膨張</b> ($pV^\\gamma = \\text{const}$) の場合の、それぞれの<b>膨張仕事</b>を計算したい。",
+                answer: "F"
+            },
+            {
+                question: "(5) 容積一定の密閉容器（定積変化）に入った気体を加熱する。このとき気体に与えられた<b>熱量</b>を、前後の温度変化と定積比熱から計算したい。",
+                answer: "C"
+            },
+            {
+                question: "(6) 圧縮機に空気が流入し、圧縮されて流出する（開いた系・定常流れ）。流入・流出時の状態量（圧力、比容積、内部エネルギー）や外部への放熱量が分かっている。圧縮機の<b>所要動力</b>を計算したい。",
+                answer: "B"
+            },
+            {
+                question: "(7) 気体が $pV^{1.3} = \\text{const}$ （ポリトロープ変化）に従って圧縮される。初期の圧力・温度と最終温度から、<b>最終圧力</b>を計算したい。",
+                answer: "D"
+            }
+        ];
+
+        // --- クイズロジック ---
+
+        const quizContainer = document.getElementById('quiz-container');
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let answerChecked = false; // 回答がチェックされたかどうかのフラグ
+
+        /**
+         * クイズを開始（またはリスタート）する関数
+         */
+        function startQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            answerChecked = false;
+            renderQuestion();
+        }
+
+        /**
+         * 現在の問題を描画する関数
+         */
+        function renderQuestion() {
+            answerChecked = false;
+            const questionData = quizData[currentQuestionIndex];
+            
+            // プログレスバーの計算
+            const progress = ((currentQuestionIndex + 1) / quizData.length) * 100;
+
+            // 選択肢ボタンのHTMLを動的に生成
+            let optionsHtml = '';
+            for (const [key, option] of Object.entries(allOptions)) {
+                optionsHtml += `
+                    <button data-option="${key}" class="option-button w-full text-left p-4 border rounded-lg hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-400 transition-all duration-200">
+                        <span class="font-bold text-lg text-blue-600 mr-3">${key}</span>
+                        <span class="text-sm text-gray-700 mr-2">${option.text}:</span>
+                        <span class="block md:inline text-gray-900">${option.formula}</span>
+                    </button>
+                `;
+            }
+
+            // クイズコンテナの中身を問題ページで上書き
+            quizContainer.innerHTML = `
+                <!-- プログレスバーと問題番号 -->
+                <div class="mb-6">
+                    <h2 class="text-xl font-bold text-gray-800 mb-3">問題 ${currentQuestionIndex + 1} / ${quizData.length}</h2>
+                    <div class="w-full bg-gray-200 rounded-full h-2.5">
+                        <div class="bg-blue-500 h-2.5 rounded-full" style="width: ${progress}%"></div>
+                    </div>
+                </div>
+                
+                <!-- 問題文 -->
+                <div class="mb-6 p-5 bg-gray-50 rounded-lg border border-gray-200">
+                    <p class="text-lg leading-relaxed text-gray-900">${questionData.question}</p>
+                </div>
+
+                <!-- 選択肢 -->
+                <div id="options-grid" class="grid grid-cols-1 gap-3 mb-4">
+                    ${optionsHtml}
+                </div>
+
+                <!-- フィードバックとナビゲーション -->
+                <div id="feedback-container" class="mt-4 h-12"></div>
+                <div id="nav-container" class="mt-4 text-right"></div>
+            `;
+
+            // HTMLが挿入された後に数式をレンダリング
+            renderMath(quizContainer);
+
+            // 各選択肢ボタンにクリックイベントを設定
+            document.querySelectorAll('.option-button').forEach(button => {
+                button.addEventListener('click', checkAnswer);
+            });
+        }
+
+        /**
+         * 回答をチェックする関数
+         * @param {Event} event - クリックイベント
+         */
+        function checkAnswer(event) {
+            if (answerChecked) return; // 既に回答チェック済みなら何もしない
+            answerChecked = true;
+
+            const selectedButton = event.currentTarget;
+            const selectedOption = selectedButton.dataset.option;
+            const correctAnswer = quizData[currentQuestionIndex].answer;
+
+            const feedbackContainer = document.getElementById('feedback-container');
+            const navContainer = document.getElementById('nav-container');
+
+            // すべてのボタンを無効化し、ホバー効果を削除
+            document.querySelectorAll('.option-button').forEach(button => {
+                button.disabled = true;
+                button.classList.remove('hover:bg-gray-100');
+            });
+
+            if (selectedOption === correctAnswer) {
+                // 正解の場合
+                score++;
+                selectedButton.classList.add('bg-green-100', 'border-green-400', 'ring-2', 'ring-green-300');
+                feedbackContainer.innerHTML = `<p class="text-lg font-bold text-green-600">正解です！</p>`;
+            } else {
+                // 不正解の場合
+                selectedButton.classList.add('bg-red-100', 'border-red-400', 'ring-2', 'ring-red-300');
+                feedbackContainer.innerHTML = `<p class="text-lg font-bold text-red-600">不正解です。正解は ${correctAnswer} です。</p>`;
+                
+                // 正解のボタンをハイライト
+                const correctButton = document.querySelector(`.option-button[data-option="${correctAnswer}"]`);
+                if (correctButton) {
+                    correctButton.classList.add('bg-green-100', 'border-green-400');
+                }
+            }
+
+            // 「次へ」ボタンを表示
+            const isLastQuestion = currentQuestionIndex === quizData.length - 1;
+            const nextButtonText = isLastQuestion ? '結果を見る' : '次の問題へ';
+            const nextButton = document.createElement('button');
+            nextButton.innerHTML = nextButtonText;
+            nextButton.className = 'px-6 py-3 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700 transition-all duration-200 shadow-md';
+            nextButton.onclick = isLastQuestion ? showResults : nextQuestion;
+            navContainer.appendChild(nextButton);
+        }
+
+        /**
+         * 次の問題に進む関数
+         */
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < quizData.length) {
+                renderQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        /**
+         * 最終結果を表示する関数
+         */
+        function showResults() {
+            quizContainer.innerHTML = `
+                <div class="text-center">
+                    <h2 class="text-3xl font-bold text-gray-800 mb-6">クイズ終了！</h2>
+                    <p class="text-xl text-gray-700 mb-8">あなたは全 ${quizData.length} 問中、<span class="font-bold text-blue-600 text-2xl">${score}</span> 問正解しました。</p>
+                    <button id="restart-button" class="px-8 py-4 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700 transition-all duration-200 shadow-lg text-lg">
+                        もう一度挑戦する
+                    </button>
+                </div>
+            `;
+
+            // リスタートボタンにイベントを設定
+            document.getElementById('restart-button').addEventListener('click', startQuiz);
+        }
+
+        /**
+         * KaTeXライブラリの読み込みを待ってからクイズを開始する
+         */
+        function checkKatexAndStart() {
+            if (window.renderMathInElement) {
+                startQuiz();
+            } else {
+                // KaTeXがまだ読み込まれていない場合、100ms待って再試行
+                setTimeout(checkKatexAndStart, 100);
+            }
+        }
+        
+        // 実行開始
+        checkKatexAndStart();
+
+    </script>
+</body>
+</html>
